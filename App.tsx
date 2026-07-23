@@ -1,20 +1,45 @@
+import { NavigationContainer } from '@react-navigation/native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useSessaoUnidade } from './src/hooks/useSessaoUnidade';
+import { BottomTabs } from './src/navigation/BottomTabs';
+import LoginScreen from './src/screens/Login';
+import { useUnidadeStore } from './src/store/useUnidadeStore';
+import { colors } from './src/theme/tokens';
 
-export default function App() {
-  return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
-  );
+const queryClient = new QueryClient();
+
+function Raiz() {
+  useSessaoUnidade();
+  const autenticado = useUnidadeStore((estado) => estado.autenticado);
+  const carregando = useUnidadeStore((estado) => estado.carregando);
+
+  if (carregando) {
+    return (
+      <View style={styles.carregando}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
+  }
+
+  return autenticado ? <BottomTabs /> : <LoginScreen />;
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  carregando: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgBase },
 });
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SafeAreaProvider>
+        <NavigationContainer>
+          <Raiz />
+        </NavigationContainer>
+        <StatusBar style="auto" />
+      </SafeAreaProvider>
+    </QueryClientProvider>
+  );
+}
